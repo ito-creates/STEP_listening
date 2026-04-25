@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英検準1級 リスニング Part 2 練習問題</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: #f4f6f9;
+    color: #1a1a2e;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 700px; margin: 0 auto; }
+  header { margin-bottom: 2rem; text-align: center; }
+  header h1 { font-size: 20px; font-weight: 600; color: #1a1a2e; margin-bottom: 6px; }
+  header p { font-size: 13px; color: #666; }
+  .score-bar {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    background: #fff; border-radius: 12px; padding: 14px 20px;
+    margin-bottom: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .score-num { font-size: 26px; font-weight: 600; color: #2563eb; }
+  .score-label { font-size: 13px; color: #666; }
+
+  .passage-card {
+    background: #fff; border-radius: 14px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+    padding: 1.5rem; margin-bottom: 1.5rem;
+  }
+  .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .label-badge {
+    font-size: 11px; font-weight: 600; color: #2563eb;
+    background: #eff6ff; padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+  }
+  .passage-title { font-size: 15px; font-weight: 600; color: #1a1a2e; }
+
+  /* Player */
+  .player-row {
+    display: flex; align-items: center; gap: 12px;
+    background: #f8fafc; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;
+  }
+  .play-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: #2563eb; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .play-btn:hover { background: #1d4ed8; }
+  .play-btn svg { width: 14px; height: 14px; fill: #fff; }
+  .progress-wrap { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .progress-bar-bg {
+    height: 5px; background: #e2e8f0; border-radius: 3px; cursor: pointer; position: relative;
+  }
+  .progress-bar-fill {
+    height: 5px; background: #2563eb; border-radius: 3px; width: 0%;
+    transition: width 0.1s linear; pointer-events: none;
+  }
+  .time-row { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; }
+
+  /* Questions */
+  .q-item { margin-bottom: 16px; }
+  .q-num { font-size: 13px; font-weight: 600; color: #1a1a2e; margin-bottom: 8px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .choice-btn {
+    background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 8px;
+    padding: 8px 11px; font-size: 13px; color: #1a1a2e;
+    cursor: pointer; text-align: left; line-height: 1.45; transition: background 0.12s;
+  }
+  .choice-btn:hover:not(:disabled) { background: #eff6ff; border-color: #bfdbfe; }
+  .choice-btn.correct { background: #f0fdf4; border-color: #86efac; color: #166534; }
+  .choice-btn.wrong   { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+  .choice-btn:disabled { cursor: default; }
+
+  /* Script toggle */
+  .script-toggle {
+    font-size: 12px; color: #2563eb; cursor: pointer;
+    background: none; border: none; padding: 0; margin-top: 12px; display: inline-block;
+  }
+  .script-box {
+    display: none; margin-top: 10px; font-size: 13px; color: #475569;
+    line-height: 1.85; border-left: 3px solid #bfdbfe; padding-left: 14px;
+  }
+
+  /* Questions section label */
+  .qs-label {
+    font-size: 12px; font-weight: 600; color: #94a3b8;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    margin-bottom: 10px; margin-top: 4px;
+  }
+
+  @media (max-width: 480px) {
+    .choices { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>英検準1級 リスニング — Part 2 練習問題</h1>
+    <p>音声を聞いて、各設問の最も適切な答えを選んでください。</p>
+  </header>
+
+  <div class="score-bar">
+    <span class="score-num" id="score-num">0</span>
+    <span class="score-label">/ 12 正解</span>
+  </div>
+
+  <div id="cards"></div>
+</div>
+
+<script>
+const passages = [
+  {
+    label:"(A)", title:"The Decline of Coral Reefs",
+    audio:"passage-a.mp3",
+    script:`Coral reefs, often called the "rainforests of the sea," support roughly a quarter of all marine species despite covering less than one percent of the ocean floor. Over the past few decades, however, these ecosystems have been under severe threat. Rising sea temperatures caused by climate change trigger a process known as coral bleaching, in which corals expel the algae living in their tissues and turn completely white. Without these algae, corals lose their main source of nutrition and eventually die.\n\nScientists have been experimenting with a number of approaches to protect reefs. One promising method involves breeding heat-resistant corals in laboratories and transplanting them onto damaged reefs. Researchers in Australia have successfully used this technique to restore sections of the Great Barrier Reef. While some experts remain cautious about the long-term effectiveness of such measures, many conservationists see them as a vital bridge until global greenhouse gas emissions are substantially reduced.`,
+    qs:[
+      { num:"No. 13", q:"What happens to corals during bleaching?",
+        choices:["They absorb more algae to survive.","They release the algae in their tissues.","They move to cooler ocean depths.","They increase their rate of reproduction."], ans:1 },
+      { num:"No. 14", q:"What does the speaker say about the Australian research?",
+        choices:["It has restored parts of the Great Barrier Reef.","It focuses on reducing ocean temperatures.","It has been rejected by most conservationists.","It involves collecting algae from healthy reefs."], ans:0 }
+    ]
+  },
+  {
+    label:"(B)", title:"The Printing Press and Society",
+    audio:"passage-b.mp3",
+    script:`Johannes Gutenberg's invention of the movable-type printing press around 1440 is widely regarded as one of the most transformative events in human history. Before the printing press, books were copied by hand, a slow and expensive process that kept literacy confined largely to the clergy and the wealthy. Gutenberg's machine dramatically reduced the cost of producing books, making written knowledge accessible to a far broader segment of the population.\n\nThe spread of printed materials had profound social consequences. It accelerated the Renaissance by enabling the rapid exchange of scientific and artistic ideas across Europe. It also played a central role in the Reformation, as Martin Luther was able to distribute his critiques of the Catholic Church widely and quickly. Critics at the time worried that widespread access to information would be destabilizing, a concern that historians note has resurfaced with the advent of the internet.`,
+    qs:[
+      { num:"No. 15", q:"What was one effect of the printing press on society?",
+        choices:["It made literacy more widespread among ordinary people.","It encouraged the Church to produce more religious texts.","It led wealthy nobles to fund more artists.","It slowed the spread of scientific ideas in Europe."], ans:0 },
+      { num:"No. 16", q:"What comparison does the speaker make at the end of the passage?",
+        choices:["Between the printing press and radio broadcasting.","Between concerns about printed media and the internet.","Between Luther's ideas and modern politics.","Between European and Asian printing technologies."], ans:1 }
+    ]
+  },
+  {
+    label:"(C)", title:"Urban Heat Islands",
+    audio:"passage-c.mp3",
+    script:`Cities tend to be significantly warmer than the surrounding countryside, a phenomenon scientists call the urban heat island effect. This occurs because buildings, roads, and other surfaces absorb and retain solar heat far more effectively than natural vegetation. The effect is worsened by the heat generated from vehicles, air conditioning units, and industrial activity. In some cities, temperatures can be up to six degrees Celsius higher than in nearby rural areas, particularly at night.\n\nCity planners and governments are adopting a range of strategies to counteract this effect. Planting trees and creating green spaces help by providing shade and releasing moisture into the air through a process called evapotranspiration. Another approach is the use of reflective materials for roads and rooftops, which bounce sunlight back rather than absorbing it. Researchers have found that a combination of these methods can measurably lower urban temperatures and reduce energy consumption.`,
+    qs:[
+      { num:"No. 17", q:"What causes the urban heat island effect?",
+        choices:["Industrial pollution trapping heat in the upper atmosphere.","Built surfaces absorbing and holding solar energy.","The absence of rivers and lakes in city centers.","Higher population density increasing body heat."], ans:1 },
+      { num:"No. 18", q:"How do reflective materials help reduce the urban heat island effect?",
+        choices:["They absorb carbon dioxide from the air.","They release moisture to cool the surrounding air.","They redirect sunlight away from surfaces.","They insulate buildings so less heat escapes indoors."], ans:2 }
+    ]
+  },
+  {
+    label:"(D)", title:"Ada Lovelace",
+    audio:"passage-d.mp3",
+    script:`Ada Lovelace, born in 1815 as the daughter of the poet Lord Byron, is widely credited as the world's first computer programmer, even though she lived more than a century before modern computers existed. Working alongside mathematician Charles Babbage, she studied his proposed mechanical calculator known as the Analytical Engine. While translating an article about the machine from French, she added her own extensive notes, which turned out to be three times longer than the original text.\n\nThose notes included what is now recognized as the first algorithm ever designed to be processed by a machine. Lovelace also had a remarkable vision for the potential of such machines, suggesting they could go far beyond mere calculation to compose music or manipulate symbols according to rules. Her ideas were largely forgotten after her death at age thirty-six but were rediscovered in the twentieth century, inspiring a new generation of computer scientists.`,
+    qs:[
+      { num:"No. 19", q:"What is Ada Lovelace known for?",
+        choices:["Inventing the first mechanical calculator.","Writing the earliest known machine algorithm.","Translating scientific journals into English.","Designing the programming language used in early computers."], ans:1 },
+      { num:"No. 20", q:"What does the speaker say happened to Lovelace's ideas after her death?",
+        choices:["They were adopted immediately by European engineers.","They were lost and could never be recovered.","They were rediscovered and became influential much later.","They were published by Charles Babbage in her honor."], ans:2 }
+    ]
+  },
+  {
+    label:"(E)", title:"Microplastics in the Food Chain",
+    audio:"passage-e.mp3",
+    script:`Microplastics — tiny fragments of plastic less than five millimeters in length — have been found in virtually every environment on Earth, from the deepest ocean trenches to remote mountain peaks. These particles enter ecosystems when larger plastic items break down due to sunlight and physical wear. Marine animals frequently ingest microplastics, mistaking them for food, and the particles then accumulate as they move up the food chain, a process called biomagnification.\n\nRecent studies have detected microplastics in human blood, lungs, and even breast milk, raising serious concerns about long-term health effects. While researchers have not yet established a definitive link between microplastic exposure and specific diseases, laboratory studies on animals suggest potential risks including inflammation and hormonal disruption. Governments in several countries are beginning to introduce regulations targeting single-use plastics and microbeads in cosmetics in an effort to reduce the overall amount of plastic entering the environment.`,
+    qs:[
+      { num:"No. 21", q:"How do microplastics enter the food chain?",
+        choices:["Marine animals consume them thinking they are food.","They are directly absorbed through the skin of fish.","They attach to seaweed and are eaten by herbivores.","Industrial waste introduces them directly into rivers."], ans:0 },
+      { num:"No. 22", q:"What have recent studies found regarding microplastics and humans?",
+        choices:["A confirmed link between microplastics and cancer.","Microplastics present in various parts of the human body.","Microplastics cause immediate symptoms in most people.","Human immune systems successfully eliminate microplastics."], ans:1 }
+    ]
+  },
+  {
+    label:"(F)", title:"The Psychology of Decision Fatigue",
+    audio:"passage-f.mp3",
+    script:`Every decision a person makes draws on a limited pool of mental energy. When people are required to make many choices in a short period, the quality of their later decisions tends to decline — a phenomenon psychologists refer to as decision fatigue. Research has shown that judges, for instance, are more likely to grant parole to prisoners at the start of their workday than at the end, suggesting that mental exhaustion influences even high-stakes professional judgments.\n\nUnderstanding decision fatigue has practical implications for everyday life. Experts recommend reducing the number of trivial choices people face by establishing routines, such as preparing meals or outfits in advance. Simplifying the environment so that healthy options are the easiest ones to choose can also help. Some companies have applied these insights to product design, deliberately limiting the number of choices they offer customers in order to reduce frustration and increase satisfaction.`,
+    qs:[
+      { num:"No. 23", q:"What does the research involving judges demonstrate?",
+        choices:["Judges tend to be stricter with repeat offenders.","Mental tiredness can affect important professional decisions.","Experienced judges make more consistent rulings than new ones.","Court schedules should be based on the type of crime involved."], ans:1 },
+      { num:"No. 24", q:"What is one way experts suggest reducing decision fatigue?",
+        choices:["Taking regular breaks every thirty minutes.","Delegating all minor decisions to other people.","Building routines to minimize trivial daily choices.","Limiting work hours to avoid mental exhaustion."], ans:2 }
+    ]
+  }
+];
+
+let correct = 0;
+let answered = {};
+const audios = {};
+
+function updateScore(){
+  document.getElementById('score-num').textContent = correct;
+}
+
+function fmt(s){
+  if(isNaN(s)||!isFinite(s)) return '0:00';
+  const m = Math.floor(s/60), sec = Math.floor(s%60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+function render(){
+  const container = document.getElementById('cards');
+  passages.forEach((p, pi) => {
+    const card = document.createElement('div');
+    card.className = 'passage-card';
+
+    const fillId = 'fill-' + pi;
+    const curId  = 'cur-'  + pi;
+    const durId  = 'dur-'  + pi;
+    const btnId  = 'pbtn-' + pi;
+
+    let html = `
+      <div class="card-header">
+        <span class="label-badge">${p.label}</span>
+        <span class="passage-title">${p.title}</span>
+      </div>
+      <div class="player-row">
+        <button class="play-btn" id="${btnId}" onclick="togglePlay(${pi})">
+          <svg viewBox="0 0 16 16"><polygon points="3,1 14,8 3,15"/></svg>
+        </button>
+        <div class="progress-wrap">
+          <div class="progress-bar-bg" onclick="seek(event,${pi})">
+            <div class="progress-bar-fill" id="${fillId}"></div>
+          </div>
+          <div class="time-row">
+            <span id="${curId}">0:00</span>
+            <span id="${durId}">--:--</span>
+          </div>
+        </div>
+      </div>
+      <div class="qs-label">Questions</div>
+      <div class="q-section">`;
+
+    p.qs.forEach((q, qi) => {
+      const key = pi + '-' + qi;
+      html += `<div class="q-item">
+        <div class="q-num">${q.num}. ${q.q}</div>
+        <div class="choices" id="ch-${key}">`;
+      q.choices.forEach((c, ci) => {
+        html += `<button class="choice-btn" onclick="choose(${pi},${qi},${ci})">${ci+1}. ${c}</button>`;
+      });
+      html += `</div></div>`;
+    });
+
+    html += `</div>
+      <button class="script-toggle" onclick="toggleScript(${pi})">▶ スクリプトを確認する</button>
+      <div class="script-box" id="script-${pi}">${p.script.replace(/\n/g,'<br>')}</div>`;
+
+    card.innerHTML = html;
+    container.appendChild(card);
+
+    const audio = new Audio(p.audio);
+    audio.addEventListener('timeupdate', () => {
+      if(audio.duration){
+        document.getElementById(fillId).style.width = (audio.currentTime / audio.duration * 100) + '%';
+        document.getElementById(curId).textContent = fmt(audio.currentTime);
+      }
+    });
+    audio.addEventListener('loadedmetadata', () => {
+      document.getElementById(durId).textContent = fmt(audio.duration);
+    });
+    audio.addEventListener('ended', () => {
+      document.getElementById(btnId).innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="#fff"><polygon points="3,1 14,8 3,15"/></svg>';
+    });
+    audios[pi] = audio;
+  });
+}
+
+function togglePlay(pi){
+  const audio = audios[pi];
+  const btn   = document.getElementById('pbtn-' + pi);
+  if(audio.paused){
+    Object.entries(audios).forEach(([i, a]) => {
+      if(parseInt(i) !== pi && !a.paused){
+        a.pause();
+        document.getElementById('pbtn-' + i).innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="#fff"><polygon points="3,1 14,8 3,15"/></svg>';
+      }
+    });
+    audio.play();
+    btn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="#fff"><rect x="3" y="2" width="4" height="12" rx="1"/><rect x="9" y="2" width="4" height="12" rx="1"/></svg>';
+  } else {
+    audio.pause();
+    btn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="#fff"><polygon points="3,1 14,8 3,15"/></svg>';
+  }
+}
+
+function seek(e, pi){
+  const audio = audios[pi];
+  if(!audio.duration) return;
+  const bg   = e.currentTarget;
+  const rect = bg.getBoundingClientRect();
+  audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+}
+
+function choose(pi, qi, ci){
+  const key = pi + '-' + qi;
+  if(answered[key]) return;
+  answered[key] = true;
+  const ans  = passages[pi].qs[qi].ans;
+  const btns = document.getElementById('ch-' + key).querySelectorAll('button');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if(i === ans)            b.className = 'choice-btn correct';
+    else if(i === ci && ci !== ans) b.className = 'choice-btn wrong';
+  });
+  if(ci === ans){ correct++; updateScore(); }
+}
+
+function toggleScript(pi){
+  const box = document.getElementById('script-' + pi);
+  const btn = box.previousElementSibling;
+  const shown = box.style.display === 'block';
+  box.style.display = shown ? 'none' : 'block';
+  btn.textContent   = shown ? '▶ スクリプトを確認する' : '▼ スクリプトを閉じる';
+}
+
+render();
+</script>
+</body>
+</html>
